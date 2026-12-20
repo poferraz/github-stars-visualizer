@@ -38,10 +38,12 @@ describe('AI provider relay', () => {
       method: 'POST',
       redirect: 'error',
       credentials: 'omit',
+      signal: expect.any(AbortSignal),
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-key' },
       body: JSON.stringify({ model: 'test-model', messages: [{ role: 'user', content: 'test' }] })
     });
     expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
+    expect(res.setHeader).not.toHaveBeenCalledWith('Access-Control-Allow-Origin', expect.anything());
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(reply);
   });
@@ -85,6 +87,14 @@ describe('AI provider relay', () => {
 
   it('returns a generic error on network failure', async () => {
     mockFetch.mockRejectedValueOnce(new Error('provider diagnostics'));
+    await handler(req, res);
+    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Could not complete the provider request.' });
+  });
+
+  it('returns a generic error on upstream timeout without leaking details', async () => {
+    const timeoutErr = new DOMException('The operation timed out.', 'TimeoutError');
+    mockFetch.mockRejectedValueOnce(timeoutErr);
     await handler(req, res);
     expect(res.status).toHaveBeenCalledWith(502);
     expect(res.json).toHaveBeenCalledWith({ error: 'Could not complete the provider request.' });

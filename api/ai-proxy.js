@@ -26,6 +26,7 @@ export default async function handler(req, res) {
       method: 'POST',
       redirect: 'error',
       credentials: 'omit',
+      signal: AbortSignal.timeout(25000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`
